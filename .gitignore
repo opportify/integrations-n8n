@@ -1,0 +1,19 @@
+# Build output and dependencies
+dist
+node_modules
+*.tsbuildinfo
+*.tgz
+
+# Logs and coverage
+*.log
+coverage/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+
+# Local environment files
+.env
+.env.*
