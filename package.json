@@ -1,0 +1,60 @@
+{
+	"name": "n8n-nodes-opportify",
+	"version": "0.1.0",
+	"description": "n8n community node for the Opportify API: Email Insights, IP Insights, batch analysis and Fraud Protection risk scoring",
+	"license": "MIT",
+	"homepage": "https://github.com/opportify/integrations-n8n#readme",
+	"keywords": [
+		"n8n-community-node-package",
+		"n8n",
+		"opportify",
+		"email-validation",
+		"email-verification",
+		"ip-intelligence",
+		"fraud-protection",
+		"risk-scoring"
+	],
+	"author": {
+		"name": "Opportify",
+		"email": "web@opportify.ai"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/opportify/integrations-n8n.git"
+	},
+	"bugs": {
+		"url": "https://github.com/opportify/integrations-n8n/issues"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/OpportifyApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/Opportify/Opportify.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "0.58.6",
+		"eslint": "9.39.4",
+		"prettier": "3.8.3",
+		"release-it": "20.2.0",
+		"typescript": "5.9.3"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}

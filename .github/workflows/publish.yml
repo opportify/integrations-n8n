@@ -1,0 +1,69 @@
+# Publishes n8n-nodes-opportify to npm with an npm provenance statement.
+#
+# n8n requires verified community nodes to be published from GitHub Actions
+# with provenance (since 2026-05-01). Provenance lets anyone verify that the
+# package was built by this workflow, from this repository and commit.
+#
+# Trigger: publishing a GitHub Release.
+# The release drafter (.github/workflows/main.yml) prepares the draft; publish
+# it with a tag such as v0.2.0. The tag sets the package version.
+#
+# Inside GitHub Actions, `npm run release` (n8n-node release) runs lint and
+# build, then `npm publish` with NPM_CONFIG_PROVENANCE=true.
+#
+# One-time setup (pick one):
+#   A. npm Trusted Publishing (recommended): on npmjs.com, package settings →
+#      Trusted Publishers → GitHub Actions → owner "opportify", repository
+#      "integrations-n8n", workflow "publish.yml". Leave NPM_TOKEN unset.
+#   B. Granular npm token scoped to this package, stored as the NPM_TOKEN
+#      repository secret.
+#
+# The repository must be public for npm to accept provenance.
+
+name: Publish Package to npmjs
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    permissions:
+      # Required to mint the OIDC token for the provenance attestation.
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.x'
+          registry-url: 'https://registry.npmjs.org'
+          cache: 'npm'
+
+      - name: Set version from release tag
+        env:
+          # Passed through env, never interpolated into the script, to avoid script injection.
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "Release tag '$RELEASE_TAG' is not a semantic version (for example v0.2.0)" >&2
+            exit 1
+          fi
+          CURRENT=$(node -p "require('./package.json').version")
+          if [ "$CURRENT" != "$VERSION" ]; then
+            npm version "$VERSION" --no-git-tag-version
+          else
+            echo "package.json already at $VERSION, skipping version bump"
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint, build and publish with provenance
+        run: npm run release
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

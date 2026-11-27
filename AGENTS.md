@@ -108,3 +108,4 @@ git diff --cached | grep -iE "(api_key|secret|password|token)" && echo "STOP - c
 - Do not commit `dist/` or `node_modules/`.
 - Do not bypass or ignore failing CI checks.
 - Do not use `console.log` in node code.
+- Do not use actions outside `opportify/*`, `actions/*` and `github/*`, and do not pass `secrets: inherit` to the shared `opportify/.github` workflows. The Allowed Actions workflow enforces the action policy.

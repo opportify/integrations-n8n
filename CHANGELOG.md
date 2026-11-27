@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes to `n8n-nodes-opportify` are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - Unreleased
+
+### Added
+
+- Opportify API credential (API key in the `x-opportify-token` header) with a credential test that does not consume credits.
+- Email Insights: Analyze, Batch Analyze, Get Batch.
+- IP Insights: Analyze, Batch Analyze, Get Batch.
+- Fraud Protection: Analyze Submission.
+- Node can be used as a tool by n8n AI Agent nodes.
