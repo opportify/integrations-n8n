@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-opportify",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "n8n community node for the Opportify API: Email Insights, IP Insights, batch analysis and Fraud Protection risk scoring",
 	"license": "MIT",
 	"homepage": "https://github.com/opportify/integrations-n8n#readme",
