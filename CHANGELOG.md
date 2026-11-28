@@ -2,7 +2,17 @@
 
 All notable changes to `n8n-nodes-opportify` are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - Unreleased
+## [0.1.1] - 2026-11-28
+
+### Changed
+
+- Releases are published from GitHub Actions with npm trusted publishing (OIDC) and provenance; no long-lived npm token is used.
+
+### Fixed
+
+- Package metadata: `publishConfig.access` is set to `public` and `repository.url` uses the `git+https://` form.
+
+## [0.1.0] - 2026-11-28
 
 ### Added
 
