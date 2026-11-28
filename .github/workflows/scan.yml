@@ -1,0 +1,94 @@
+# Runs n8n's community package scanner (@n8n/scan-community-package) on a
+# published version of n8n-nodes-opportify. The scanner checks npm provenance
+# and runs n8n's static analysis rules, which verified community nodes must pass.
+#
+# Triggers:
+#   - After "Publish Package to npmjs" succeeds: scans the version that was
+#     just released (taken from the release tag, for example v0.1.1).
+#   - Manually (workflow_dispatch): scans the version you enter.
+#
+# Read-only: no secrets, no OIDC token, no write permissions.
+
+name: Scan Published Package
+
+on:
+  workflow_run:
+    workflows: ['Publish Package to npmjs']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Published version to scan (for example 0.1.1)'
+        required: true
+
+permissions: {}
+
+env:
+  PACKAGE: n8n-nodes-opportify
+  # Pinned scanner version; Dependabot does not update npx calls.
+  SCANNER: '@n8n/scan-community-package@0.45.0'
+
+jobs:
+  scan:
+    name: Scan with n8n community package scanner
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.x'
+
+      - name: Resolve version
+        id: version
+        env:
+          # Passed through env, never interpolated into the script, to avoid script injection.
+          INPUT_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          VERSION="${INPUT_VERSION:-${RELEASE_TAG#v}}"
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::'$VERSION' is not a semantic version"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Wait until the version is available on npm
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # npm can take a few minutes to make a new version available after publishing.
+          for attempt in $(seq 1 30); do
+            if npm view "$PACKAGE@$VERSION" version >/dev/null 2>&1; then
+              echo "$PACKAGE@$VERSION is available"
+              exit 0
+            fi
+            echo "Attempt $attempt: $PACKAGE@$VERSION not available yet, waiting 30s"
+            sleep 30
+          done
+          echo "::error::$PACKAGE@$VERSION did not become available on npm within 15 minutes"
+          exit 1
+
+      - name: Scan
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          npm_config_ignore_scripts: 'true'
+        run: npx --yes "$SCANNER" "$PACKAGE@$VERSION" --output scan-result.json
+
+      - name: Summary
+        if: always() && steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          {
+            echo "## n8n package scan: $PACKAGE@$VERSION"
+            echo
+            if [ -f scan-result.json ]; then
+              echo '```json'
+              cat scan-result.json
+              echo '```'
+            else
+              echo "No scan result was written."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
