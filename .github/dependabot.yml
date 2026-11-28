@@ -4,6 +4,10 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Wait before proposing a freshly published version, so a compromised
+    # release has time to be detected and unpublished.
+    cooldown:
+      default-days: 5
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
@@ -12,3 +16,5 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 5
