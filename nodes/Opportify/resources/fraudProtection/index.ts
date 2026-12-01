@@ -1,4 +1,9 @@
-import type { INodeProperties } from 'n8n-workflow';
+import type {
+	IDataObject,
+	IExecuteSingleFunctions,
+	IHttpRequestOptions,
+	INodeProperties,
+} from 'n8n-workflow';
 
 const showForFraud = { resource: ['fraudProtection'] };
 const showForAnalyze = { resource: ['fraudProtection'], operation: ['analyze'] };
@@ -25,6 +30,55 @@ function bodyField(
 	};
 }
 
+const trimmedOrUndefined =
+	'={{ typeof $value === "string" && $value.trim() !== "" ? $value.trim() : undefined }}';
+
+function trimmedBodyField(
+	displayName: string,
+	name: string,
+	description: string,
+	placeholder: string,
+): INodeProperties {
+	return {
+		...bodyField(displayName, name, description, placeholder),
+		routing: {
+			send: {
+				type: 'body',
+				property: name,
+				value: trimmedOrUndefined,
+			},
+		},
+	};
+}
+
+const isFilled = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
+
+/**
+ * The API validates the browser token only together with the form UUID and the origin
+ * hostname. Keep the token and the form UUID only when all three are present, so a partial
+ * set is never sent. The origin is kept on its own: it describes where the form was submitted.
+ */
+export function applyBrowserTokenRule(body: IDataObject): IDataObject {
+	const complete =
+		isFilled(body.opportifyToken) && isFilled(body.opportifyFormUUID) && isFilled(body.origin);
+	if (complete) return body;
+	const rest = { ...body };
+	delete rest.opportifyToken;
+	delete rest.opportifyFormUUID;
+	return rest;
+}
+
+async function browserTokenPreSend(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const body = requestOptions.body;
+	if (body && typeof body === 'object' && !Array.isArray(body)) {
+		requestOptions.body = applyBrowserTokenRule(body as IDataObject);
+	}
+	return requestOptions;
+}
+
 export const fraudProtectionDescription: INodeProperties[] = [
 	{
 		displayName: 'Operation',
@@ -43,6 +97,9 @@ export const fraudProtectionDescription: INodeProperties[] = [
 					request: {
 						method: 'POST',
 						url: '/intel/v1/fraud/analyze',
+					},
+					send: {
+						preSend: [browserTokenPreSend],
 					},
 				},
 			},
@@ -139,7 +196,8 @@ export const fraudProtectionDescription: INodeProperties[] = [
 				name: 'formData',
 				type: 'json',
 				default: '{}',
-				description: 'Additional form fields as a JSON object, used for content analysis',
+				description:
+					"Additional form fields as a flat JSON object of string values, used for content analysis. Up to 20 keys, keys up to 100 characters, values up to 512 characters. Reserved keys carry the visitor's request context: <code>user_agent</code>, <code>accept_language</code>, <code>referer</code> (scheme, host and path only), <code>sec_ch_ua</code>, <code>sec_ch_ua_platform</code> and <code>sec_ch_ua_mobile</code>. Map them from the visitor's HTTP request headers, not from n8n's own requests, and leave out any that are empty. <a href='https://www.opportify.ai/docs/fraud-protection/api-request-context' target='_blank'>Learn more</a>.",
 				routing: {
 					send: {
 						type: 'body',
@@ -148,6 +206,12 @@ export const fraudProtectionDescription: INodeProperties[] = [
 					},
 				},
 			},
+			trimmedBodyField(
+				'Form UUID',
+				'opportifyFormUUID',
+				'Value of the hidden <code>opportifyFormUUID</code> input that the Opportify script adds to the form. Send it together with Opportify Token and Origin Hostname: the token and form UUID are left out unless all three are set.',
+				'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+			),
 			bodyField('Full Name', 'fullName', 'Full name when first and last names are not split'),
 			bodyField('Last Name', 'lastName', 'Last name of the submitter'),
 			{
@@ -164,10 +228,16 @@ export const fraudProtectionDescription: INodeProperties[] = [
 					},
 				},
 			},
-			bodyField(
+			trimmedBodyField(
+				'Opportify Token',
+				'opportifyToken',
+				'Value of the hidden <code>opportifyToken</code> input that the Opportify script adds to the form. It carries the browser session signals. Send it together with Form UUID and Origin Hostname: the token and form UUID are left out unless all three are set. This is not your API key.',
+				'opptok_v1...',
+			),
+			trimmedBodyField(
 				'Origin Hostname',
 				'origin',
-				'Hostname of the page where the form was submitted, without protocol, path or port',
+				'Hostname of the page where the form was submitted, without protocol, path or port. Required with Opportify Token and Form UUID.',
 				'www.example.com',
 			),
 			bodyField('Phone', 'phone1', 'Primary phone number in E.164 format', '+14155551234'),
