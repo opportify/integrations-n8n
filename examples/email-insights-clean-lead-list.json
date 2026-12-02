@@ -1,0 +1,446 @@
+{
+  "name": "Clean a lead list with Opportify Email Insights",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Clean a lead list with Opportify Email Insights\n\n### How it works\nEvery morning the workflow reads the leads that have not been checked yet from an n8n **Data table**. **Opportify Email Insights** checks each email address: format, deliverability, disposable and role addresses, typo suggestions such as `gmial.com`, and a risk score from 200 (low risk) to 1000 (high risk). Deliverable, non-disposable addresses are marked `clean`; the rest are marked `review` with the reason, so a person decides what to do. The score is advisory.\n\n### Setup\n1. **Install the Opportify node.** It is a verified community node: open the nodes panel, search for **Opportify** and click **Install** (package `n8n-nodes-opportify`, tested with 0.1.1).\n2. **Get an API key.** Sign in or start a 14-day free trial, no credit card required, at https://app.opportify.ai. Open **API Keys** and copy a **private** key.\n3. **Add the credential.** In the Opportify node, choose **Connect to Opportify** and paste the key. n8n tests it without using credits.\n4. **Create a Data table** named `Leads` with the columns `email`, `name`, `status`, `deliverable`, `email_type`, `suggestion`, `risk_level` and `risk_score` (number). New rows need `status` = `new`.\n5. Select the table in the three Data table nodes.\n\n### Customization\n- Use Google Sheets or your CRM instead of the Data table: swap the read and update nodes.\n- For thousands of rows, use **Email Insight: Batch Analyze** and **Get Batch** instead.\n- Change the rule in **Deliverable and not disposable?**.",
+        "height": 680,
+        "width": 480
+      },
+      "id": "8ca94807-ce0c-56a6-9b04-58b6c8044ee6",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Read new leads\nRuns on a schedule and picks rows with status `new`.",
+        "height": 380,
+        "width": 520,
+        "color": 7
+      },
+      "id": "5bb2c381-af99-5c0a-a595-5890c473c354",
+      "name": "Section: read",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Check each email\nDeliverability, disposable and role addresses, typos and a risk score.",
+        "height": 380,
+        "width": 300,
+        "color": 7
+      },
+      "id": "6d59b6ee-0197-5c19-b1b5-54b3980cf44b",
+      "name": "Section: check",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        560,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Update the list\nClean addresses are kept; the others are marked for a person to review.",
+        "height": 640,
+        "width": 560,
+        "color": 7
+      },
+      "id": "7deaf12c-af18-5c07-9d8a-c59b4930ede4",
+      "name": "Section: update",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        900,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "0b0a116c-1855-500d-ab63-9e44bcedf8bd",
+      "name": "Every morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        60,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Leads"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "new"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "d9b34834-acf2-5384-af52-5bcbf9a1db78",
+      "name": "Get leads to check",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "email",
+        "operation": "analyze",
+        "email": "={{ $json.email }}",
+        "enableAI": true,
+        "additionalOptions": {}
+      },
+      "id": "ad3ed283-e4c2-5fe1-a271-5edb8bcd108c",
+      "name": "Check email with Email Insights",
+      "type": "n8n-nodes-opportify.opportify",
+      "typeVersion": 1,
+      "position": [
+        640,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4c3768f3-0a4c-5e4a-8d84-8f274957ad1b",
+              "leftValue": "={{ $json.isDeliverable }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "yes"
+            },
+            {
+              "id": "40dbd357-66fb-57af-b31a-a5702be9aec8",
+              "leftValue": "={{ $json.emailType }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              },
+              "rightValue": "disposable"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a4b2bf43-9ded-5d42-aace-608102a03ecf",
+      "name": "Deliverable and not disposable?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        980,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Leads"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Get leads to check').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "clean",
+            "deliverable": "={{ $json.isDeliverable }}",
+            "email_type": "={{ $json.emailType }}",
+            "suggestion": "={{ $json.emailCorrection || '' }}",
+            "risk_score": "={{ $json.riskReport.score }}",
+            "risk_level": "={{ $json.riskReport.level }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "deliverable",
+              "displayName": "deliverable",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email_type",
+              "displayName": "email_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "suggestion",
+              "displayName": "suggestion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "risk_score",
+              "displayName": "risk_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "risk_level",
+              "displayName": "risk_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "51a8e014-c582-5867-a807-1fe260ee940c",
+      "name": "Mark lead as clean",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1260,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Leads"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Get leads to check').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "review",
+            "deliverable": "={{ $json.isDeliverable }}",
+            "email_type": "={{ $json.emailType }}",
+            "suggestion": "={{ $json.emailCorrection || '' }}",
+            "risk_score": "={{ $json.riskReport.score }}",
+            "risk_level": "={{ $json.riskReport.level }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "deliverable",
+              "displayName": "deliverable",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email_type",
+              "displayName": "email_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "suggestion",
+              "displayName": "suggestion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "risk_score",
+              "displayName": "risk_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "risk_level",
+              "displayName": "risk_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "41660ca8-58cc-518a-a1bf-78b6374fd249",
+      "name": "Mark lead for review",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1260,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Every morning": {
+      "main": [
+        [
+          {
+            "node": "Get leads to check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get leads to check": {
+      "main": [
+        [
+          {
+            "node": "Check email with Email Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check email with Email Insights": {
+      "main": [
+        [
+          {
+            "node": "Deliverable and not disposable?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deliverable and not disposable?": {
+      "main": [
+        [
+          {
+            "node": "Mark lead as clean",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark lead for review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

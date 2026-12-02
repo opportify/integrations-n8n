@@ -1,0 +1,265 @@
+{
+  "name": "Flag VPN, proxy and Tor connections with Opportify IP Insights",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Flag VPN, proxy and Tor connections with Opportify IP Insights\n\n### How it works\nYour shop or app backend sends each new order or sign-up, with the customer's IP address, to the **Webhook**. **Opportify IP Insights** checks the IP: connection type (VPN, open proxy, Tor, cloud provider and more), location, blocklists and a risk score from 200 (low risk) to 1000 (high risk). When the connection is a VPN, an open proxy or Tor, the workflow posts a note to Slack so your team can take a look. The flag is advisory: you decide what happens next.\n\n### Setup\n1. **Install the Opportify node.** It is a verified community node: open the nodes panel, search for **Opportify** and click **Install** (package `n8n-nodes-opportify`, tested with 0.1.1).\n2. **Get an API key.** Sign in or start a 14-day free trial, no credit card required, at https://app.opportify.ai. Open **API Keys** and copy a **private** key.\n3. **Add the credential.** In the Opportify node, choose **Connect to Opportify** and paste the key. n8n tests it without using credits.\n4. **Send events to the Webhook** as JSON with `ip`, `email` and `reference` (an order or account ID).\n5. **Connect Slack** and pick a channel.\n\n### Customization\n- Add `cloud-provider` to the rule, or flag on `riskReport.level` instead.\n- Write the result back to your shop or CRM instead of Slack.\n- For a whole sign-up with email and IP together, use Opportify Fraud Protection.",
+        "height": 660,
+        "width": 480
+      },
+      "id": "8ca94807-ce0c-56a6-9b04-58b6c8044ee6",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Receive the event\nYour backend sends the customer's IP with each order or sign-up.",
+        "height": 380,
+        "width": 260,
+        "color": 7
+      },
+      "id": "7347a3bc-00d4-561e-9d95-000b93a6ad75",
+      "name": "Section: receive",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Check the IP\nConnection type, location, blocklists and a risk score.",
+        "height": 380,
+        "width": 300,
+        "color": 7
+      },
+      "id": "6d59b6ee-0197-5c19-b1b5-54b3980cf44b",
+      "name": "Section: check",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        300,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Flag it for review\nVPN, open proxy and Tor connections go to Slack. Everything else continues.",
+        "height": 640,
+        "width": 760,
+        "color": 7
+      },
+      "id": "f6a9334c-73d1-5326-9bc9-2bc40b4f1964",
+      "name": "Section: route",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "check-ip",
+        "options": {}
+      },
+      "id": "01c62f5b-ab54-53ec-ac80-cfc7fe75db8b",
+      "name": "Receive order or sign-up",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        60,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "ip",
+        "operation": "analyze",
+        "ip": "={{ $json.body.ip }}",
+        "enableAI": true
+      },
+      "id": "dec7667a-77b5-57d2-ad1c-0b4eb234620f",
+      "name": "Check IP with IP Insights",
+      "type": "n8n-nodes-opportify.opportify",
+      "typeVersion": 1,
+      "position": [
+        380,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1cdc9e6e-d7bc-5744-8a20-db0f71061b28",
+              "leftValue": "={{ $json.connectionType }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "vpn"
+            },
+            {
+              "id": "d8f41bbc-8c54-5002-9702-b6f5496c0604",
+              "leftValue": "={{ $json.connectionType }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "open-proxy"
+            },
+            {
+              "id": "98ec66e0-8ea2-582a-a54a-45e5e43c2821",
+              "leftValue": "={{ $json.connectionType }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "tor"
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "2b01b5ae-6d79-50e9-a77b-aa57dfd4b4df",
+      "name": "VPN, proxy or Tor?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ea7088f4-9f40-58ef-836b-85fa3ad97930",
+              "name": "text",
+              "value": "=Please review {{ $('Receive order or sign-up').item.json.body.reference }} ({{ $('Receive order or sign-up').item.json.body.email }})\nConnection: {{ $json.connectionType }} from {{ $json.geo.countryShortName || 'unknown country' }}\nIP risk score {{ $json.riskReport.score }} ({{ $json.riskReport.level }})",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f19fe8bd-c9a3-56cd-b5f1-27e62912ded7",
+      "name": "Write review note",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1000,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "da6351ba-f17f-5237-bb67-c4c57b0a0186",
+      "name": "Flag it in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1240,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "10f0fa5c-266e-5a04-a4b9-24fcaef8e92f",
+      "name": "No network flag",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Receive order or sign-up": {
+      "main": [
+        [
+          {
+            "node": "Check IP with IP Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check IP with IP Insights": {
+      "main": [
+        [
+          {
+            "node": "VPN, proxy or Tor?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VPN, proxy or Tor?": {
+      "main": [
+        [
+          {
+            "node": "Write review note",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No network flag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write review note": {
+      "main": [
+        [
+          {
+            "node": "Flag it in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
