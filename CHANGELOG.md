@@ -12,6 +12,8 @@ All notable changes to `n8n-nodes-opportify` are documented in this file. The fo
 
 - Fraud Protection: the **Form Data (JSON)** description lists the reserved Request Context keys (`user_agent`, `accept_language`, `referer`, `sec_ch_ua`, `sec_ch_ua_platform`, `sec_ch_ua_mobile`) and links to the Request Context guide.
 - Fraud Protection: an empty **Origin Hostname** is no longer sent, and surrounding whitespace is trimmed.
+- Package metadata: the npm description keywords include security and fraud prevention terms, the homepage links to opportify.ai, and the author contact is support@opportify.ai.
+- The README lists the Opportify products and which operations use each one, and the security policy explains how to report a vulnerability privately.
 
 ## [0.1.1] - 2026-11-28
 
