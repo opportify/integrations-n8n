@@ -97,9 +97,12 @@ git diff --cached | grep -iE "(api_key|secret|password|token)" && echo "STOP - c
 ## 5. Versioning and Releases
 
 - Semantic Versioning: breaking change → major, new operation or field → minor, fix → patch.
-- Release: bump `version` in `package.json` and `CHANGELOG.md` in a `chore/` PR, merge, then publish a GitHub Release whose tag matches the version (for example `v0.2.0`). Publishing the release triggers `.github/workflows/publish.yml`, which runs `npm run release` in GitHub Actions: lint, build and `npm publish` with provenance.
+- `CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Every PR with a user-visible change adds its entry in the same PR, under `## [Unreleased]`, in the matching section: `### Added`, `### Changed`, `### Fixed`, `### Removed` or `### Security`. Where that isn't possible, open a separate `chore:` changelog PR alongside the work, before the next release. CI-only, test-only and internal changes need no entry.
+- On rebase or when resolving `CHANGELOG.md` conflicts, keep every PR's entries.
+- Release: a `chore/` release PR only renames `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and bumps `version` in `package.json` (and `package-lock.json`). Merge it, then publish the drafted GitHub Release whose tag matches the version (for example `v0.2.0`). Publishing the release triggers `.github/workflows/publish.yml`, which runs `npm run release` in GitHub Actions: lint, build and `npm publish` with provenance.
 - Never run `npm run release` locally: outside GitHub Actions it runs release-it, which commits and pushes to `main` (blocked by the branch ruleset) and does not publish with provenance.
 - The release drafter (`.github/workflows/main.yml`) drafts release notes from merged PR titles.
+- The tag, the `CHANGELOG.md` heading and the `package.json` version must agree. Never publish a release whose notes are still under `## [Unreleased]` or missing.
 
 ## 6. What NOT to Do
 
