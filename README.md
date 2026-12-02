@@ -1,11 +1,12 @@
 # n8n-nodes-opportify
 
-> n8n community node for the [Opportify](https://opportify.ai) API: validate emails, analyze IP addresses, run batch analysis and score form submissions for fraud risk inside your n8n workflows.
+> n8n community node for the [Opportify](https://www.opportify.ai/?utm_source=integrations-n8n&utm_medium=readme&utm_campaign=developer-ecosystem) API: validate emails, analyze IP addresses, run batch analysis and score form submissions for fraud risk inside your n8n workflows.
 
-[Opportify](https://opportify.ai) is a risk intelligence and fraud prevention platform. This node lets you add Opportify's risk signals to any n8n workflow: clean leads before they reach your CRM, flag risky sign-ups, or enrich contacts with deliverability and IP data.
+[Opportify](https://www.opportify.ai/?utm_source=integrations-n8n&utm_medium=readme&utm_campaign=developer-ecosystem) is a risk intelligence and fraud prevention platform. This node lets you add Opportify's risk signals to any n8n workflow: clean leads before they reach your CRM, flag risky sign-ups, or enrich contacts with deliverability and IP data.
 
 [n8n](https://n8n.io/) is a fair-code licensed workflow automation platform.
 
+- [Opportify products](#opportify-products)
 - [Installation](#installation)
 - [Operations](#operations)
 - [Credentials](#credentials)
@@ -13,6 +14,18 @@
 - [Usage](#usage)
 - [Example workflows](#example-workflows)
 - [Resources](#resources)
+
+## Opportify products
+
+This node gives you access to three Opportify products with one API key.
+
+**Fraud Protection** gives one advisory risk score per submission, using email, IP, content, velocity and geographic signals together. Add the optional Opportify JS script (**Full Signal**) and behavioral signals join the same score. **Email Insights** and **IP Insights** are also available on their own when you only need one signal.
+
+| Product | Node operations |
+|---|---|
+| [Fraud Protection](https://www.opportify.ai/products/fraud-protection?utm_source=integrations-n8n&utm_medium=readme&utm_campaign=developer-ecosystem) | **Fraud Protection: Analyze Submission**. For Full Signal, also map the script's values as described in [Browser token](#browser-token). |
+| [Email Insights](https://www.opportify.ai/products/email-insights?utm_source=integrations-n8n&utm_medium=readme&utm_campaign=developer-ecosystem) | **Email Insight: Analyze**, **Batch Analyze** and **Get Batch** |
+| [IP Insights](https://www.opportify.ai/products/ip-insights?utm_source=integrations-n8n&utm_medium=readme&utm_campaign=developer-ecosystem) | **IP Insight: Analyze**, **Batch Analyze** and **Get Batch** |
 
 ## Installation
 
@@ -46,7 +59,7 @@ n8n tests the credential against `POST /insights/v1/email/auth`, which does not 
 
 If your account restricts API access by IP address (IP ACLs), add the outbound IP address of your n8n instance to the allowed list.
 
-Each analysis consumes credits from your Opportify quota. See [opportify.ai/pricing](https://www.opportify.ai/pricing).
+Each analysis consumes credits from your Opportify quota. See [opportify.ai/pricing](https://www.opportify.ai/pricing?utm_source=integrations-n8n&utm_medium=readme&utm_campaign=developer-ecosystem).
 
 ## Compatibility
 
