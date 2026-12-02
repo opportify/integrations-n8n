@@ -2,6 +2,17 @@
 
 All notable changes to `n8n-nodes-opportify` are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Fraud Protection: **Opportify Token** and **Form UUID** fields under Additional Fields, for the hidden inputs the Opportify script adds to a form. The token and form UUID are sent only when they and **Origin Hostname** all have a value.
+
+### Changed
+
+- Fraud Protection: the **Form Data (JSON)** description lists the reserved Request Context keys (`user_agent`, `accept_language`, `referer`, `sec_ch_ua`, `sec_ch_ua_platform`, `sec_ch_ua_mobile`) and links to the Request Context guide.
+- Fraud Protection: an empty **Origin Hostname** is no longer sent, and surrounding whitespace is trimmed.
+
 ## [0.1.1] - 2026-11-28
 
 ### Changed

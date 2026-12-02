@@ -58,7 +58,55 @@ Each analysis consumes credits from your Opportify quota. See [opportify.ai/pric
 - **Batch input:** the Emails and IP Addresses fields accept values separated by commas or new lines, or an array mapped from a previous node with an expression such as `{{ $json.emails }}`.
 - **Batch results:** Batch Analyze returns a `jobId`. Use a **Wait** node, then **Get Batch** with that job ID, until `status` is `COMPLETED`. The response includes download URLs for CSV and JSON results.
 - **Fraud Protection:** provide at least an email or a user IP. Add name, message, company, phone and address fields under **Additional Fields** for stronger content and consistency signals. Choose the **Submission Type** that matches your form.
+- **Request Context:** add the visitor's request headers to **Form Data (JSON)** under the reserved keys `user_agent`, `accept_language`, `referer`, `sec_ch_ua`, `sec_ch_ua_platform` and `sec_ch_ua_mobile`, and put the visitor's IP in **User IP**. See [Request Context](#request-context).
+- **Browser token:** if your form runs the [Opportify script](https://www.opportify.ai/docs/fraud-protection/js-script/overview), map **Opportify Token**, **Form UUID** and **Origin Hostname**. See [Browser token](#browser-token).
 - **Risk levels:** `lowest` (up to 300), `low` (up to 400), `medium` (up to 600), `high` (up to 800), `highest` (above 800).
+
+### Request Context
+
+Request Context gives Fraud Protection the device context of a submission that did not go through the Opportify script. The node does not read HTTP headers itself: map them into **Form Data (JSON)** from the step that received the visitor's request.
+
+| Form Data key | Visitor request header | Notes |
+|---|---|---|
+| `user_agent` | `User-Agent` | |
+| `accept_language` | `Accept-Language` | |
+| `referer` | `Referer` | Scheme, host and path only: remove the query string and fragment |
+| `sec_ch_ua` | `Sec-CH-UA` | Only when present |
+| `sec_ch_ua_platform` | `Sec-CH-UA-Platform` | Only when present |
+| `sec_ch_ua_mobile` | `Sec-CH-UA-Mobile` | Only when present |
+
+Rules:
+
+- Use the **visitor's** headers. If the visitor's browser posts the form straight to an n8n **Webhook** node, the headers are in `{{ $json.headers }}`. If a form tool forwards the submission to n8n, the webhook headers belong to that tool, not to the visitor: use the values the tool passes along, or leave the keys out.
+- Leave out keys whose value is empty. Values are limited to 512 characters, and Form Data takes at most 20 keys in total.
+- Put the visitor's IP in **User IP**, not in Form Data.
+
+Example **Form Data (JSON)** expression for a Webhook node that receives the visitor's request:
+
+```
+{{ JSON.stringify(Object.fromEntries(Object.entries({
+  user_agent: $json.headers['user-agent'],
+  accept_language: $json.headers['accept-language'],
+  referer: ($json.headers['referer'] || '').split(/[?#]/)[0],
+  sec_ch_ua: $json.headers['sec-ch-ua'],
+  sec_ch_ua_platform: $json.headers['sec-ch-ua-platform'],
+  sec_ch_ua_mobile: $json.headers['sec-ch-ua-mobile'],
+}).filter(([, v]) => v).map(([k, v]) => [k, String(v).slice(0, 512)]))) }}
+```
+
+Missing keys never count against a visitor. See [Send Request Context from your backend](https://www.opportify.ai/docs/fraud-protection/api-request-context).
+
+### Browser token
+
+When your form page loads the [Opportify script](https://www.opportify.ai/docs/fraud-protection/js-script/overview), the script adds two hidden inputs to the form: `opportifyToken` and `opportifyFormUUID`. Pass them to the node under **Additional Fields**:
+
+| Node field | Value |
+|---|---|
+| **Opportify Token** | The submitted `opportifyToken` value. This is not your API key. |
+| **Form UUID** | The submitted `opportifyFormUUID` value |
+| **Origin Hostname** | Hostname of the page that served the form, with no protocol, port or path, for example `www.example.com` |
+
+The token, form UUID and origin hostname work together. The node sends the token and the form UUID only when all three have a value, and leaves them out otherwise. A missing token does not stop the analysis: it runs without the browser session signals.
 
 ## Example workflows
 
