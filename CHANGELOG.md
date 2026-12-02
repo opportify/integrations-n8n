@@ -4,6 +4,15 @@ All notable changes to `n8n-nodes-opportify` are documented in this file. The fo
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-02
+
+### Changed
+
+- Package metadata: the npm description keywords include security and fraud prevention terms, the homepage links to opportify.ai, and the author contact is support@opportify.ai.
+- The README lists the Opportify products and which operations use each one, and the security policy explains how to report a vulnerability privately.
+
+## [0.2.0] - 2026-12-02
+
 ### Added
 
 - Fraud Protection: **Opportify Token** and **Form UUID** fields under Additional Fields, for the hidden inputs the Opportify script adds to a form. The token and form UUID are sent only when they and **Origin Hostname** all have a value.
@@ -12,8 +21,6 @@ All notable changes to `n8n-nodes-opportify` are documented in this file. The fo
 
 - Fraud Protection: the **Form Data (JSON)** description lists the reserved Request Context keys (`user_agent`, `accept_language`, `referer`, `sec_ch_ua`, `sec_ch_ua_platform`, `sec_ch_ua_mobile`) and links to the Request Context guide.
 - Fraud Protection: an empty **Origin Hostname** is no longer sent, and surrounding whitespace is trimmed.
-- Package metadata: the npm description keywords include security and fraud prevention terms, the homepage links to opportify.ai, and the author contact is support@opportify.ai.
-- The README lists the Opportify products and which operations use each one, and the security policy explains how to report a vulnerability privately.
 
 ## [0.1.1] - 2026-11-28
 
