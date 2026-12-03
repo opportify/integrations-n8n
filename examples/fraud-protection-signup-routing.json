@@ -1,0 +1,477 @@
+{
+  "name": "Check new sign-ups for fraud with Opportify and route by risk score",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Check new sign-ups for fraud and route them by risk score\n\n### How it works\nYour website's sign-up or lead form posts each submission to the **Webhook**. **Opportify Fraud Protection** checks the submission for fraud: it analyzes the email, the visitor's IP, the name and company fields, velocity (repeat submissions) and geographic consistency together, and returns one risk score from 200 (low risk) to 1000 (high risk), a risk level and the factors behind it. The **Switch** sends low-risk sign-ups to HubSpot, medium-risk ones to a review queue and high-risk ones to a Slack alert. The score is advisory: you decide what happens next.\n\n### Setup\n1. **Install the Opportify node.** It is a verified community node: open the nodes panel, search for **Opportify** and click **Install** (package `n8n-nodes-opportify`, tested with 0.1.1).\n2. **Get an API key.** Sign in or start a 14-day free trial, no credit card required, at https://app.opportify.ai. Open **API Keys** and copy a **private** key.\n3. **Add the credential.** In the Opportify node, choose **Connect to Opportify** and paste the key. n8n tests it without using credits.\n4. **Point your form at the Webhook.** Send JSON with `email`, `first_name`, `last_name`, `company` and `country`. Pass the visitor's IP in `X-Forwarded-For` (your proxy usually does this).\n5. **Connect HubSpot and Slack**, pick a Slack channel, and create an n8n Data table named `Review queue` with the columns `email`, `risk_score` (number), `risk_level` and `factors`.\n\n### Customization\n- Change which levels go to each branch in **Route by risk level**.\n- Swap HubSpot or Slack for your CRM or chat tool.\n- If your form runs the Opportify script, map its token fields for behavioral signals.",
+        "height": 720,
+        "width": 480
+      },
+      "id": "8ca94807-ce0c-56a6-9b04-58b6c8044ee6",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Receive the sign-up\nYour form sends each new sign-up here.",
+        "height": 380,
+        "width": 260,
+        "color": 7
+      },
+      "id": "7347a3bc-00d4-561e-9d95-000b93a6ad75",
+      "name": "Section: receive",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Check it for fraud\nOne call returns one risk score, a risk level and the factors behind it.",
+        "height": 380,
+        "width": 300,
+        "color": 7
+      },
+      "id": "6d59b6ee-0197-5c19-b1b5-54b3980cf44b",
+      "name": "Section: check",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        300,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. You decide what happens next\nLow risk: add to the CRM. Medium: hold for a person to review. High: alert the team.",
+        "height": 880,
+        "width": 760,
+        "color": 7
+      },
+      "id": "f6a9334c-73d1-5326-9bc9-2bc40b4f1964",
+      "name": "Section: route",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-signup",
+        "options": {}
+      },
+      "id": "496a6e1d-03a5-5550-b422-2bf6b71d949b",
+      "name": "Receive sign-up form",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        60,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fraudProtection",
+        "operation": "analyze",
+        "email": "={{ $json.body.email }}",
+        "userIp": "={{ ($json.headers['x-forwarded-for'] || '').split(',')[0].trim() }}",
+        "submissionType": "signup",
+        "additionalFields": {
+          "firstName": "={{ $json.body.first_name }}",
+          "lastName": "={{ $json.body.last_name }}",
+          "companyName": "={{ $json.body.company }}",
+          "country": "={{ $json.body.country }}",
+          "formData": "={{ JSON.stringify(Object.fromEntries(Object.entries({\n  user_agent: $json.headers['user-agent'],\n  accept_language: $json.headers['accept-language'],\n  referer: ($json.headers['referer'] || '').split(/[?#]/)[0],\n}).filter(([, v]) => v).map(([k, v]) => [k, String(v).slice(0, 512)]))) }}"
+        }
+      },
+      "id": "6a20d786-f6a5-5daf-8b0b-fa847ce97998",
+      "name": "Check sign-up for fraud",
+      "type": "n8n-nodes-opportify.opportify",
+      "typeVersion": 1,
+      "position": [
+        380,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5b6cac66-115e-5df8-b2b3-ade8ebb0504f",
+                    "leftValue": "={{ $json.level }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "lowest"
+                  },
+                  {
+                    "id": "8e5530c2-1876-565d-9afa-3a592b90af94",
+                    "leftValue": "={{ $json.level }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "low"
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "Low risk"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "6f32a90f-4488-5c31-ab6e-5ee22ec46ebc",
+                    "leftValue": "={{ $json.level }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "medium"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Medium risk"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8a874bde-d26e-5b6e-a0d9-9ef9d205b047",
+                    "leftValue": "={{ $json.level }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "high"
+                  },
+                  {
+                    "id": "3a909abe-ed4b-5390-bca9-3a175ef47e01",
+                    "leftValue": "={{ $json.level }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "highest"
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "High risk"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "90e3d5d9-2d76-5682-8da3-cb0867f15bf8",
+      "name": "Route by risk level",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        720,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b3154336-76aa-5dd8-bdd3-2fca373fb805",
+              "name": "email",
+              "value": "={{ $('Receive sign-up form').item.json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "96fa3d5c-87e5-5563-a860-28be65fe3894",
+              "name": "first_name",
+              "value": "={{ $('Receive sign-up form').item.json.body.first_name }}",
+              "type": "string"
+            },
+            {
+              "id": "78b272ae-2ff1-541e-9f69-dfefed0625fd",
+              "name": "last_name",
+              "value": "={{ $('Receive sign-up form').item.json.body.last_name }}",
+              "type": "string"
+            },
+            {
+              "id": "9396ab35-d5bc-5e89-81cf-c6a186bf810c",
+              "name": "company",
+              "value": "={{ $('Receive sign-up form').item.json.body.company }}",
+              "type": "string"
+            },
+            {
+              "id": "1da0e9b3-6d4c-53a5-b95f-d0b27dd34f43",
+              "name": "opportify_risk_score",
+              "value": "={{ $json.score }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7fcb3e54-e66d-52f6-bd60-04c8a7fbe0b6",
+      "name": "Prepare CRM contact",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1000,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $json.email }}",
+        "additionalFields": {
+          "firstName": "={{ $json.first_name }}",
+          "lastName": "={{ $json.last_name }}",
+          "companyName": "={{ $json.company }}"
+        },
+        "options": {}
+      },
+      "id": "0d6ac8e6-9dd2-595f-93c8-bc9df0078fdc",
+      "name": "Create or update HubSpot contact",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.1,
+      "position": [
+        1240,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Review queue"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "email": "={{ $('Receive sign-up form').item.json.body.email }}",
+            "risk_score": "={{ $json.score }}",
+            "risk_level": "={{ $json.level }}",
+            "factors": "={{ $json.factors.join(', ') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "risk_score",
+              "displayName": "risk_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "risk_level",
+              "displayName": "risk_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "factors",
+              "displayName": "factors",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "2a0a1430-2c5e-5cfe-bca3-f701b0f59354",
+      "name": "Add to review queue",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1000,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6c17d07e-f78d-59e3-8d5b-98ad07a363b8",
+              "name": "text",
+              "value": "=High-risk sign-up: {{ $('Receive sign-up form').item.json.body.email }}\nRisk score {{ $json.score }} ({{ $json.level }})\nFactors: {{ $json.factors.join(', ') }}\nPlease review it before the account is approved.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "17ac72d4-093a-522d-921f-d94388006dbe",
+      "name": "Write alert message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1000,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "8fd6324c-e091-5c72-9d3c-06438b9a1833",
+      "name": "Alert the team in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1240,
+        340
+      ]
+    }
+  ],
+  "connections": {
+    "Receive sign-up form": {
+      "main": [
+        [
+          {
+            "node": "Check sign-up for fraud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check sign-up for fraud": {
+      "main": [
+        [
+          {
+            "node": "Route by risk level",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by risk level": {
+      "main": [
+        [
+          {
+            "node": "Prepare CRM contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add to review queue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write alert message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare CRM contact": {
+      "main": [
+        [
+          {
+            "node": "Create or update HubSpot contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write alert message": {
+      "main": [
+        [
+          {
+            "node": "Alert the team in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

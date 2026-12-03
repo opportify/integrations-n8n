@@ -123,8 +123,12 @@ The token, form UUID and origin hostname work together. The node sends the token
 
 ## Example workflows
 
+Ready-to-import workflows are in [`examples/`](examples/): check new sign-ups for fraud and route them by risk score (Fraud Protection), clean a lead list (Email Insights) and flag VPN, proxy and Tor connections (IP Insights). Each one includes notes with the setup steps.
+
+Other common patterns:
+
 1. **Clean new leads before they reach your CRM:** Form trigger (Typeform, Tally, Webflow webhook) → Opportify **Fraud Protection: Analyze Submission** → **If** `level` is `high` or `highest` → send to a review channel; otherwise create the CRM contact.
-2. **Validate emails on sign-up:** Webhook → Opportify **Email Insight: Analyze** → **If** `isDeliverable` is `false` or `emailType` is `disposable` → tag the user for review.
+2. **Validate emails on sign-up:** Webhook → Opportify **Email Insight: Analyze** → **If** `isDeliverable` is `no` or `emailType` is `disposable` → tag the user for review.
 3. **Weekly list hygiene:** Schedule trigger → read contacts from a spreadsheet → Opportify **Email Insight: Batch Analyze** → **Wait** → **Get Batch** → download the results.
 
 ## Resources
