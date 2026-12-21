@@ -4,6 +4,8 @@ All notable changes to `n8n-nodes-opportify` are documented in this file. The fo
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-21
+
 ### Added
 
 - Three ready-to-import example workflows in `examples/`: check new sign-ups for fraud and route them by risk score (Fraud Protection), clean a lead list (Email Insights), and flag VPN, proxy and Tor connections (IP Insights). The README links to them.
