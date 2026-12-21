@@ -102,7 +102,19 @@ git diff --cached | grep -iE "(api_key|secret|password|token)" && echo "STOP - c
 - Release: a `chore/` release PR only renames `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and bumps `version` in `package.json` (and `package-lock.json`). Merge it, then publish the drafted GitHub Release whose tag matches the version (for example `v0.2.0`). Publishing the release triggers `.github/workflows/publish.yml`, which runs `npm run release` in GitHub Actions: lint, build and `npm publish` with provenance.
 - Never run `npm run release` locally: outside GitHub Actions it runs release-it, which commits and pushes to `main` (blocked by the branch ruleset) and does not publish with provenance.
 - The release drafter (`.github/workflows/main.yml`) drafts release notes from merged PR titles.
-- The tag, the `CHANGELOG.md` heading and the `package.json` version must agree. Never publish a release whose notes are still under `## [Unreleased]` or missing.
+- The tag, the `CHANGELOG.md` heading and the `package.json` version must agree. Never publish a release whose notes are still under `## [Unreleased]` or missing. The publish workflow sets the package version from the tag, and warns when `CHANGELOG.md` has no heading for that version.
+- The release drafter picks the next version from the labels of the merged PRs (`.github/release-drafter.yml`): `major` → major; `minor`, `feature` or `enhancement` → minor; anything else → patch. Check the draft's tag before publishing and relabel a PR if the bump is wrong.
+
+### After publishing: how a new version reaches n8n
+
+Publishing the GitHub Release is the last manual step. Everything after it is automatic:
+
+1. `.github/workflows/publish.yml` publishes the version to npm with provenance.
+2. `.github/workflows/scan.yml` runs n8n's community package scanner on the published version.
+3. n8n detects the new npm version of the verified node by itself and emails the Creator Portal account ("We have detected a new node version"). No resubmission in the Creator Portal is needed.
+4. n8n reviews the update, emails when it is approved, and emails again when it is live on n8n Cloud. For 0.2.0 and 0.2.1 this took about two days.
+
+n8n asks that the published code is committed in this repository, so never publish code that is not on `main`. Follow the review in the [n8n Creator Portal](https://creators.n8n.io/nodes).
 
 ## 6. What NOT to Do
 
