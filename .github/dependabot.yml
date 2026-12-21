@@ -11,6 +11,12 @@ updates:
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # @n8n/node-cli 1.x is built against n8n-workflow 3.x, for the next n8n
+      # major. Stay on the 0.x line (npm dist-tag release-v2) that matches the
+      # current stable n8n 2.x until n8n 3 is released.
+      - dependency-name: "@n8n/node-cli"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
