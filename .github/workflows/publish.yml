@@ -73,6 +73,10 @@ jobs:
             exit 1
           fi
           npm version "$VERSION" --no-git-tag-version --allow-same-version
+          # A missing changelog heading does not block the release, but it should be fixed on main.
+          if ! grep -Fq "## [$VERSION]" CHANGELOG.md; then
+            echo "::warning::CHANGELOG.md has no '## [$VERSION]' heading. Open a changelog PR on main."
+          fi
 
       - name: Install dependencies
         # Dependency lifecycle scripts are off (npm v12 default).
@@ -84,3 +88,7 @@ jobs:
           # Bootstrap only (step 2 above). Once the NPM_TOKEN secret is
           # deleted this is empty and npm authenticates through OIDC.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Next steps on n8n
+        run: |
+          echo "::notice::Published to npm. n8n detects the new version, reviews it and emails when it is live on n8n Cloud. No Creator Portal action is needed; follow the review at https://creators.n8n.io/nodes"
